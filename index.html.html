@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Color Target Mood Booster</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(to bottom, #111827 0%, #1f2937 100%);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            position: relative;
+            user-select: none;
+        }
+
+        /* Moving Clouds */
+        .cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        /* Main Menu & Game Over Screen */
+        .screen {
+            position: absolute;
+            z-index: 30;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(17, 24, 39, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255,255,255,0.2);
+        }
+
+        .game-over-title {
+            color: #ef4444;
+            font-size: 4rem;
+            text-shadow: 0 0 30px rgba(239, 68, 68, 0.5);
+            animation: shake 0.5s infinite;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 20px;
+        }
+        .btn:hover {
+            transform: scale(1.05) translateY(-2px);
+            box-shadow: 0 15px 30px rgba(59, 130, 246, 0.6);
+        }
+
+        /* HUD Headers */
+        #hud {
+            position: absolute;
+            top: 20px;
+            width: 90%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .panel {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px 20px;
+            border-radius: 15px;
+            font-weight: bold;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* LEVEL TASK ANNOUNCEMENT */
+        #task-bar {
+            font-size: 1.5rem;
+            color: #fff;
+            text-align: center;
+            padding: 12px 30px;
+            border-radius: 30px;
+            background: rgba(0, 0, 0, 0.4);
+            margin-top: 90px;
+            z-index: 5;
+            border: 2px solid #fff;
+            box-shadow: 0 0 15px rgba(255,255,255,0.2);
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 55vh;
+            z-index: 5;
+        }
+
+        /* SEEDHA AUR REALISTIC 3D GLOW BUBBLE */
+        .bubble3d {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            cursor: pointer;
+            /* Shading jisse gubbare gol lagte hain par ghumte nahi hain */
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.2) 50%, rgba(0,0,0,0.6) 100%);
+            box-shadow: 0 15px 25px rgba(0,0,0,0.4), inset 0 -8px 15px rgba(0,0,0,0.3);
+        }
+
+        /* Seedhi Highlight Specular Reflection */
+        .bubble3d::before {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: 15px;
+            width: 20px;
+            height: 12px;
+            background: rgba(255,255,255,0.7);
+            border-radius: 50%;
+            transform: rotate(-30deg); /* Yeh chamak hamesha ek hi jagah seedhi rahegi */
+        }
+
+        #message-box {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #a7f3d0;
+            text-align: center;
+            min-height: 35px;
+            z-index: 5;
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="main-menu" class="screen">
+        <h1>🎈 3D Mood Target Challenge 🎈</h1>
+        <p style="max-width: 600px; font-size: 1.2rem; opacity: 0.8; padding: 0 15px;">
+            Rule: Har level me aapko ek target color milega. Sirf usi rang ke seedhe udte hue 3D bubble ko phodna hai. Galat rang daba ya sahi rang choda toh Game Over!
+        </p>
+        <button class="btn" onclick="initGame()">PLAY NOW</button>
+    </div>
+
+    <div id="game-over-screen" class="screen" style="display: none;">
+        <h1 class="game-over-title">☠️ GAME OVER ☠️</h1>
+        <p id="game-over-reason" style="font-size: 1.4rem; margin-top: 10px; color: #fca5a5; padding: 0 10px;"></p>
+        <h3 style="font-size: 1.5rem;">Safar Khatam: Level <span id="final-level">1</span></h3>
+        <button class="btn" onclick="restartGame()">TRY AGAIN</button>
+    </div>
+
+    <div id="hud" style="display: none;">
+        <button class="panel" style="cursor:pointer;" onclick="goToMenu()">🏠 Menu</button>
+        <div class="panel">Level: <span id="level-display">1</span>/50</div>
+        <div class="panel">Score: <span id="score-display">0</span>/<span id="target-display">5</span></div>
+    </div>
+
+    <div id="task-bar" style="display: none;">Target Color: <span id="target-color-text" style="font-weight:bold;">NONE</span></div>
+
+    <div id="game-container"></div>
+    <div id="message-box" style="display: none;">Dhyan se sahi rang chuney!</div>
+
+    <script>
+        const mainMenu = document.getElementById('main-menu');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const gameOverReason = document.getElementById('game-over-reason');
+        const finalLevelDisplay = document.getElementById('final-level');
+        const hud = document.getElementById('hud');
+        const taskBar = document.getElementById('task-bar');
+        const targetColorText = document.getElementById('target-color-text');
+        
+        const container = document.getElementById('game-container');
+        const levelDisplay = document.getElementById('level-display');
+        const scoreDisplay = document.getElementById('score-display');
+        const targetDisplay = document.getElementById('target-display');
+        const messageBox = document.getElementById('message-box');
+
+        let currentLevel = 1;
+        let score = 0;
+        let targetScore = 5;
+        let gameInterval;
+        let activeBubbles = [];
+        let targetColorObj = {}; 
+
+        // BACKGROUND BACKGROUND SONG (No copyright chill loop)
+        const bgMusic = new Audio("https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3");
+        bgMusic.loop = true;
+        bgMusic.volume = 0.4; // Shanti dene wali aawaz
+
+        // 5 Shandar Static 3D Colors 
+        const colorPalette = [
+            { name: "PINK", hex: "#ec4899", style: "radial-gradient(circle at 30% 30%, #fbcfe8 0%, #ec4899 60%, #4c0519 100%)" },
+            { name: "GREEN", hex: "#22c55e", style: "radial-gradient(circle at 30% 30%, #bbf7d0 0%, #22c55e 60%, #052e16 100%)" },
+            { name: "YELLOW", hex: "#eab308", style: "radial-gradient(circle at 30% 30%, #fef08a 0%, #eab308 60%, #422006 100%)" },
+            { name: "PURPLE", hex: "#a855f7", style: "radial-gradient(circle at 30% 30%, #e9d5ff 0%, #a855f7 60%, #2e1065 100%)" },
+            { name: "CYAN", hex: "#06b6d4", style: "radial-gradient(circle at 30% 30%, #cffafe 0%, #06b6d4 60%, #083344 100%)" }
+        ];
+
+        const compliments = ["Gazab! 🔥", "Sahi nishana! 🎯", "Superb Speed! ⚡", "Aap toh pro hain! 😎", "Mindblowing! ✨"];
+
+        // Real Popping Sound
+        function playPopSound() {
+            const context = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = context.createOscillator();
+            const gain = context.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(450, context.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1300, context.currentTime + 0.08);
+            gain.gain.setValueAtTime(0.2, context.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, context.currentTime + 0.08);
+            osc.connect(gain);
+            gain.connect(context.destination);
+            osc.start();
+            osc.stop(context.currentTime + 0.08);
+        }
+
+        // Game Over Error Sound
+        function playErrorSound() {
+            const context = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = context.createOscillator();
+            const gain = context.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, context.currentTime);
+            gain.gain.setValueAtTime(0.2, context.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, context.currentTime + 0.4);
+            osc.connect(gain);
+            gain.connect(context.destination);
+            osc.start();
+            osc.stop(context.currentTime + 0.4);
+        }
+
+        function initGame() {
+            mainMenu.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            hud.style.display = 'flex';
+            taskBar.style.display = 'block';
+            messageBox.style.display = 'block';
+            currentLevel = 1;
+
+            // Background Song Chalu Karein
+            bgMusic.play().catch(e => console.log("Song start blocked by browser settings. Click required."));
+
+            startLevel();
+        }
+
+        function startLevel() {
+            targetScore = 5 + (currentLevel * 2);
+            score = 0;
+            
+            targetColorObj = colorPalette[Math.floor(Math.random() * colorPalette.length)];
+            
+            targetColorText.innerText = targetColorObj.name;
+            taskBar.style.borderColor = targetColorObj.hex;
+            targetColorText.style.color = targetColorObj.hex;
+
+            targetDisplay.innerText = targetScore;
+            levelDisplay.innerText = currentLevel;
+            scoreDisplay.innerText = score;
+
+            let spawnSpeed = Math.max(300, 1300 - (currentLevel * 30));
+            clearInterval(gameInterval);
+            gameInterval = setInterval(create3DBubble, spawnSpeed);
+        }
+
+        function triggerGameOver(reason) {
+            clearInterval(gameInterval);
+            playErrorSound(); // Error aawaz
+            
+            // Background gana band karo
+            bgMusic.pause();
+
+            activeBubbles.forEach(b => {
+                clearInterval(b.moveId);
+                b.element.remove();
+            });
+            activeBubbles = [];
+
+            hud.style.display = 'none';
+            taskBar.style.display = 'none';
+            messageBox.style.display = 'none';
+            
+            finalLevelDisplay.innerText = currentLevel;
+            gameOverReason.innerText = reason;
+            gameOverScreen.style.display = 'flex';
+        }
+
+        function create3DBubble() {
+            if (currentLevel > 50) {
+                messageBox.innerHTML = "🎉 Ultimate Champion! Aapne saare 50 levels fatah kar liye! 🔥";
+                clearInterval(gameInterval);
+                bgMusic.pause();
+                return;
+            }
+
+            const bubble = document.createElement('div');
+            bubble.classList.add('bubble3d');
+            
+            const randomColor = colorPalette[Math.floor(Math.random() * colorPalette.length)];
+            bubble.style.background = randomColor.style;
+
+            const x = Math.random() * (window.innerWidth - 100);
+            bubble.style.left = `${x}px`;
+            bubble.style.bottom = "-100px"; 
+
+            container.appendChild(bubble);
+
+            let position = -100;
+            let speed = 3.5 + (currentLevel * 0.35);
+
+            let moveId = setInterval(() => {
+                position += speed;
+                bubble.style.bottom = position + "px";
+
+                // Agar sahi color ka bubble miss ho jaye -> GAME OVER
+                if (position > window.innerHeight * 0.65) {
+                    clearInterval(moveId);
+                    bubble.remove();
+                    activeBubbles = activeBubbles.filter(b => b.moveId !== moveId);
+                    
+                    if(randomColor.name === targetColorObj.name) {
+                        triggerGameOver(`Aapne ${targetColorObj.name} color ka bubble chhod diya! 💨`);
+                    }
+                }
+            }, 20);
+
+            activeBubbles.push({ element: bubble, moveId: moveId });
+
+            // Bubble Click Event
+            bubble.addEventListener('click', () => {
+                clearInterval(moveId);
+                bubble.remove();
+                activeBubbles = activeBubbles.filter(b => b.moveId !== moveId);
+
+                // RULES CHECK
+                if (randomColor.name === targetColorObj.name) {
+                    playPopSound(); // Pop aawaz
+                    score++;
+                    scoreDisplay.innerText = score;
+                    messageBox.innerHTML = compliments[Math.floor(Math.random() * compliments.length)];
+
+                    if (score >= targetScore) {
+                        currentLevel++;
+                        if(currentLevel <= 50) {
+                            messageBox.innerHTML = `🎉 Level ${currentLevel} Shuru!`;
+                            startLevel();
+                        }
+                    }
+                } else {
+                    // Galat rang daban par out
+                    triggerGameOver(`Aapko ${targetColorObj.name} dabana tha, par aapne ${randomColor.name} daba diya! 💥`);
+                }
+            });
+        }
+
+        function restartGame() {
+            gameOverScreen.style.display = 'none';
+            initGame();
+        }
+
+        function goToMenu() {
+            clearInterval(gameInterval);
+            bgMusic.pause();
+            bgMusic.currentTime = 0;
+            activeBubbles.forEach(b => { clearInterval(b.moveId); b.element.remove(); });
+            activeBubbles = [];
+            hud.style.display = 'none';
+            taskBar.style.display = 'none';
+            messageBox.style.display = 'none';
+            mainMenu.style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
